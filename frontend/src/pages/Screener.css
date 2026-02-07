@@ -8,6 +8,11 @@
   margin: 0 0 1.5rem 0;
 }
 
+.screener .rate-note {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
 .screener .card {
   margin-bottom: 1.5rem;
 }
@@ -86,6 +91,35 @@
   border-radius: 6px;
   background: var(--surface2);
   color: var(--muted);
+}
+
+.screen-table .ai-score {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ai-section .ai-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ai-section .model-badge {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.return-up {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.return-down {
+  color: var(--red);
+  font-weight: 600;
 }
 
 .screener .disclaimer {

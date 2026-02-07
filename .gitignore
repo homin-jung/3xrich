@@ -24,3 +24,6 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# 3xrich collected data & AI model
+backend/data/

@@ -30,6 +30,10 @@
     .error { color: var(--red); }
     .score { color: var(--gold); font-weight: 600; }
     .market-badge { font-size: 0.8rem; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--surface2); color: var(--muted); }
+    .return-up { color: var(--green); font-weight: 600; }
+    .return-down { color: var(--red); font-weight: 600; }
+    .ai-score { color: var(--accent); font-weight: 600; }
+    .model-badge { font-size: 0.75rem; padding: 0.15rem 0.4rem; border-radius: 6px; background: var(--green-soft); color: var(--green); margin-left: 0.5rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--surface2); }
     th { color: var(--muted); }
@@ -93,13 +97,30 @@
       <div id="page-screener" class="page">
         <div class="card">
           <h1 style="margin:0 0 0.5rem 0;">종목 분석 & 스크리닝</h1>
-          <p class="muted" style="margin:0 0 1rem 0;">한국·미국 주식만 지원. 재무 지표로 점수 순 정렬.</p>
-          <h2>종목 한 건 조회</h2>
+          <p class="muted" style="margin:0 0 1rem 0;">한국·미국 주식만 지원. 재무 지표·수익률 상위·AI 학습.</p>
+
+          <h2>수익률 상위 종목</h2>
+          <p class="muted" style="margin-bottom:0.75rem;">100개 종목(임의 선정) 중 최근 1개월 수익률이 높은 순.</p>
+          <div class="row">
+            <button type="button" class="btn" id="btn-top-returns">수익률 상위 조회</button>
+          </div>
+          <div id="top-returns-result"></div>
+
+          <h2 style="margin-top:1.5rem;">종목 한 건 조회</h2>
           <div class="row">
             <input type="text" id="search-ticker" class="input" placeholder="예: AAPL, 005930.KS" style="max-width:280px" />
             <button type="button" class="btn" id="btn-search">조회</button>
           </div>
           <div id="stock-detail-result"></div>
+
+          <h2 style="margin-top:1.5rem;">AI 주식 학습</h2>
+          <p class="muted" style="margin-bottom:0.75rem;">오늘 수집 / 1년치 수집 후 AI 학습. 수집 스냅샷: <strong id="ai-snapshots-count">0</strong>건 <span id="ai-model-badge" style="display:none;" class="model-badge">모델 로드됨</span></p>
+          <div class="row">
+            <button type="button" class="btn" id="btn-collect">오늘 수집</button>
+            <button type="button" class="btn" id="btn-backfill">1년치 수집</button>
+            <button type="button" class="btn" id="btn-ai-train" style="background:transparent; border:1px solid var(--accent); color:var(--accent);">AI 학습</button>
+          </div>
+
           <h2 style="margin-top:1.5rem;">스크리닝 (점수 순)</h2>
           <div class="row">
             <input type="text" id="screen-symbols" class="input" placeholder="쉼표 구분, 비우면 기본 종목" style="max-width:320px" />
@@ -107,7 +128,7 @@
           </div>
           <div id="screen-result"></div>
         </div>
-        <p class="muted" style="font-size:0.85rem;">점수는 참고용이며 매수·매도 추천이 아닙니다.</p>
+        <p class="muted" style="font-size:0.85rem;">점수·AI 점수·수익률은 참고용이며 매수·매도 추천이 아닙니다.</p>
       </div>
     </main>
 
@@ -166,9 +187,36 @@
       }
       return String(v);
     }
+    function formatMarketCap(value, market, usdKrw) {
+      if (value == null || value === '') return '–';
+      if (market === 'US' && (usdKrw == null || usdKrw <= 0)) return '–';
+      var num = typeof value === 'number' ? value : Number(value);
+      if (Number.isNaN(num)) return '–';
+      if (market === 'US') num = num * usdKrw;
+      if (num >= 1e12) return (num / 1e12).toFixed(1).replace(/\.0$/, '') + '조원';
+      if (num >= 1e8) return (num / 1e8).toFixed(1).replace(/\.0$/, '') + '억원';
+      if (num >= 1e4) return Math.round(num / 1e4).toLocaleString() + '만원';
+      return Math.round(num).toLocaleString() + '원';
+    }
+    function formatPrice(value, market, usdKrw) {
+      if (value == null || value === '') return '–';
+      if (market === 'US' && (usdKrw == null || usdKrw <= 0)) return '–';
+      var num = typeof value === 'number' ? value : Number(value);
+      if (Number.isNaN(num)) return '–';
+      if (market === 'US') num = num * usdKrw;
+      return Math.round(num).toLocaleString() + '원';
+    }
+    var exchangeRate = null;
+    var aiStatus = { model_loaded: false, snapshots_count: 0 };
+    fetch(API + '/exchange-rate').then(function(r) { return r.json(); }).then(function(d) { if (d && d.usdKrw) exchangeRate = d; }).catch(function() {});
+    function refreshAiStatus() {
+      fetch(API + '/ai/status').then(function(r) { return r.json(); }).then(function(d) {
+        if (d) { aiStatus = d; document.getElementById('ai-snapshots-count').textContent = d.snapshots_count || 0; document.getElementById('ai-model-badge').style.display = d.model_loaded ? 'inline' : 'none'; }
+      }).catch(function() {});
+    }
 
     document.querySelectorAll('nav button[data-page]').forEach(btn => {
-      btn.addEventListener('click', () => showPage(btn.dataset.page));
+      btn.addEventListener('click', function() { showPage(btn.dataset.page); if (btn.dataset.page === 'screener') refreshAiStatus(); });
     });
 
     document.getElementById('btn-search').addEventListener('click', async () => {
@@ -183,8 +231,8 @@
         out.innerHTML = '<div class="detail-grid" style="margin-top:1rem;">' +
           '<div><span class="label">시장</span> ' + (d.market || '–') + '</div>' +
           '<div><span class="label">종목명</span> ' + (d.longName || d.shortName || d.symbol) + '</div>' +
-          '<div><span class="label">현재가</span> ' + formatNum(d.currentPrice) + '</div>' +
-          '<div><span class="label">시가총액</span> ' + formatNum(d.marketCap) + '</div>' +
+          '<div><span class="label">현재가</span> ' + formatPrice(d.currentPrice, d.market, exchangeRate && exchangeRate.usdKrw) + '</div>' +
+          '<div><span class="label">시가총액</span> ' + formatMarketCap(d.marketCap, d.market, exchangeRate && exchangeRate.usdKrw) + '</div>' +
           '<div><span class="label">PER</span> ' + formatNum(d.pe) + '</div>' +
           '<div><span class="label">ROE(%)</span> ' + formatNum(d.roe) + '</div>' +
           '<div><span class="label">매출 성장률(%)</span> ' + formatNum(d.revenueGrowth) + '</div>' +
@@ -203,13 +251,57 @@
         const r = await fetch(url);
         const list = await r.json();
         if (!list || list.length === 0) { out.innerHTML = '<p class="muted">결과가 없거나 API 오류입니다.</p>'; return; }
-        out.innerHTML = '<div style="overflow-x:auto; margin-top:1rem;"><table><thead><tr><th>순위</th><th>시장</th><th>심볼</th><th>종목명</th><th>점수</th><th>PER</th><th>ROE(%)</th><th>시가총액</th></tr></thead><tbody>' +
-          list.map((x, i) => '<tr><td>' + (i+1) + '</td><td><span class="market-badge">' + (x.market || '–') + '</span></td><td><strong>' + (x.symbol || '') + '</strong></td><td>' + (x.shortName || x.symbol || '') + '</td><td><span class="score">' + (x.score ?? '–') + '</span></td><td>' + formatNum(x.pe) + '</td><td>' + formatNum(x.roe) + '</td><td>' + formatNum(x.marketCap) + '</td></tr>').join('') +
+        const hasAi = list[0] && list[0].ai_score != null;
+        const thAi = hasAi ? '<th>AI점수</th>' : '';
+        out.innerHTML = '<div style="overflow-x:auto; margin-top:1rem;"><table><thead><tr><th>순위</th><th>시장</th><th>심볼</th><th>종목명</th><th>점수</th>' + thAi + '<th>PER</th><th>ROE(%)</th><th>시가총액</th></tr></thead><tbody>' +
+          list.map((x, i) => { var tdAi = hasAi ? '<td><span class="ai-score">' + (x.ai_score ?? '–') + '</span></td>' : ''; return '<tr><td>' + (i+1) + '</td><td><span class="market-badge">' + (x.market || '–') + '</span></td><td><strong>' + (x.symbol || '') + '</strong></td><td>' + (x.shortName || x.symbol || '') + '</td><td><span class="score">' + (x.score ?? '–') + '</span></td>' + tdAi + '<td>' + formatNum(x.pe) + '</td><td>' + formatNum(x.roe) + '</td><td>' + formatMarketCap(x.marketCap, x.market, exchangeRate && exchangeRate.usdKrw) + '</td></tr>'; }).join('') +
           '</tbody></table></div>';
       } catch (e) {
         out.innerHTML = '<p class="error">API에 연결할 수 없습니다. 백엔드를 실행했는지 확인하세요 (http://127.0.0.1:8000).</p>';
       }
     });
-  </script>
+
+    document.getElementById('btn-top-returns').addEventListener('click', async () => {
+      const out = document.getElementById('top-returns-result');
+      out.innerHTML = '<p class="muted">조회 중… (100개 종목 확인으로 시간이 걸릴 수 있습니다)</p>';
+      try {
+        const r = await fetch(API + '/top-returns?limit=30');
+        const list = await r.json();
+        if (!list || list.length === 0) { out.innerHTML = '<p class="muted">결과가 없습니다.</p>'; return; }
+        out.innerHTML = '<div style="overflow-x:auto; margin-top:1rem;"><table><thead><tr><th>순위</th><th>시장</th><th>심볼</th><th>종목명</th><th>1개월 수익률</th><th>시가총액</th></tr></thead><tbody>' +
+          list.map((x, i) => '<tr><td>' + (i+1) + '</td><td><span class="market-badge">' + (x.market || '–') + '</span></td><td><strong>' + (x.symbol || '') + '</strong></td><td>' + (x.shortName || x.symbol || '') + '</td><td><span class="' + (x.return_1m >= 0 ? 'return-up' : 'return-down') + '">' + (x.return_1m != null ? x.return_1m + '%' : '–') + '</span></td><td>' + formatMarketCap(x.marketCap, x.market, exchangeRate && exchangeRate.usdKrw) + '</td></tr>').join('') +
+          '</tbody></table></div>';
+      } catch (e) {
+        out.innerHTML = '<p class="error">API에 연결할 수 없습니다.</p>';
+      }
+    });
+
+    document.getElementById('btn-collect').addEventListener('click', async () => {
+      try {
+        const r = await fetch(API + '/collect', { method: 'POST' });
+        const d = await r.json();
+        refreshAiStatus();
+        if (d.error) alert(d.error); else alert('오늘 수집 완료: ' + (d.collected || 0) + '건');
+      } catch (e) { alert('요청 실패'); }
+    });
+    document.getElementById('btn-backfill').addEventListener('click', async () => {
+      if (!confirm('1년치 과거 데이터를 수집합니다. 수 분 걸릴 수 있습니다. 계속할까요?')) return;
+      try {
+        const r = await fetch(API + '/collect/backfill', { method: 'POST' });
+        const d = await r.json();
+        refreshAiStatus();
+        if (d.error) alert(d.error); else alert('1년치 수집 완료: ' + (d.backfilled || 0) + '건 추가, 총 ' + (d.total_rows || 0) + '건');
+      } catch (e) { alert('요청 실패'); }
+    });
+    document.getElementById('btn-ai-train').addEventListener('click', async () => {
+      try {
+        const r = await fetch(API + '/ai/train', { method: 'POST' });
+        const d = await r.json();
+        refreshAiStatus();
+        if (d.error) alert(d.error); else if (d.ok) alert('AI 학습 완료.');
+      } catch (e) { alert('요청 실패'); }
+    });
+
+      </script>
 </body>
 </html>
