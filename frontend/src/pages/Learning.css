@@ -1,0 +1,93 @@
+.learning h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.75rem;
+}
+
+.learning .intro {
+  color: var(--muted);
+  margin: 0 0 1.5rem 0;
+}
+
+.learning-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .learning-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.topic-btn {
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--surface2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.topic-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.topic-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.topic-detail {
+  background: var(--surface);
+  border: 1px solid var(--surface2);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+.topic-detail h2 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+.topic-detail .short {
+  color: var(--gold);
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.topic-detail .desc {
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.topic-detail .tip {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.topic-detail .tip.good {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.topic-detail .tip.caution {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--red);
+}
+
+.learning .muted {
+  color: var(--muted);
+}
